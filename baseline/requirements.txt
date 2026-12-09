@@ -1,0 +1,13 @@
+# Versions recorded in the checkpoint fingerprint of the 21 Nov 2026 run (Python 3.15.2).
+openpyxl==3.1.5
+shapely==2.2.0
+pyproj==3.8.0
+pypdf==5.9.0
+python-docx==1.2.0
+defusedxml==0.7.1
+# raster route (CIVIC_ENABLE_RASTER=1)
+rasterio==1.5.2
+numpy==2.5.5
+# OCR route (CIVIC_ENABLE_OCR=1, plus Tesseract 5.3.0 with eng.traineddata: CIVIC_TESSERACT, CIVIC_TESSDATA)
+pypdfium2==5.8.0
+Pillow==12.3.0

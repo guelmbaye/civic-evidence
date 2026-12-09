@@ -1,0 +1,9 @@
+CIVIC-EVIDENCE
+Copyright 2026 Guelmbaye Firmin Djikoloum
+
+This product includes software derived from LASzip
+(https://github.com/LASzip/LASzip), Copyright rapidlasso GmbH / Martin Isenburg,
+licensed under the Apache License, Version 2.0.
+civic3/lazdoc.py contains a Python translation of the LASzip decoding algorithms
+(arithmetic decoder, adaptive models, integer compressor and point readers;
+read path only, algorithms unchanged).

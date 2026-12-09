@@ -1,0 +1,10 @@
+# competition data and run outputs are not redistributed
+data/
+runs/
+out-*/
+v3-out*/
+civic3.*.bak/
+# Python
+__pycache__/
+*.pyc
+.venv/
