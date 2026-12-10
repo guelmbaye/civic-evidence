@@ -525,13 +525,37 @@ def _drop_file(loc: str) -> str:
     return '; '.join(parts)
 
 
+_NUM = re.compile(r'(?<![\w:/=.\-])(?:\d{4}-\d{2}-\d{2}|\d{1,2}:\d{2}(?::\d{2})?|[-+−]?\d[\d,]*(?:\.\d+)?%?)(?![\w:/])')
+
+
+def numeric_claim(claim: str, cap: int) -> str:
+    """Les valeurs de l'affirmation, dans l'ordre, séparées par « ; », jusqu'à cap caractères (itération 25). Les chiffres
+    collés à un identifiant (BON_LI2, page=13, vic:rail) et les entiers d'un seul chiffre sont laissés de côté."""
+    vals = []
+    for m in _NUM.finditer(claim):
+        t = m.group(0).rstrip(',')
+        bare = t.lstrip('+-−').rstrip('%').replace(',', '')
+        if re.fullmatch(r'\d', bare) and not t.endswith('%'):
+            continue
+        if t not in vals:
+            vals.append(t)
+    out = ''
+    for t in vals:
+        cand = f'{out}; {t}' if out else t
+        if len(cand) > cap:
+            break
+        out = cand
+    return out
+
+
 def shorten_evidence(block: str, cap: int, loc_cap: int = None, max_lines: int = None, drop_file: bool = False, dedupe: bool = False,
-                     per_source: bool = False) -> str:
+                     per_source: bool = False, numeric: int = 0) -> str:
     """Raccourcit les lignes de preuve « - SRC | emplacement | affirmation » : nom de fichier retiré de l'emplacement
     (drop_file), affirmation à cap caractères, emplacement à loc_cap caractères, et au plus max_lines lignes (les premières,
     qui portent les faits calculés). Avec dedupe, une ligne dont la source et l'emplacement raccourcis répètent ceux d'une ligne
     précédente du même bloc est retirée : l'affirmation, coupée à quelques caractères, n'y ajoutait rien (itération 18).
-    Avec per_source, une seule ligne par source : la suivante n'est gardée que si elle cite un autre fichier (itération 20)."""
+    Avec per_source, une seule ligne par source : la suivante n'est gardée que si elle cite un autre fichier (itération 20).
+    Avec numeric (nombre de caractères), l'affirmation devient la liste de ses valeurs ; sans valeur, ses premiers mots (itération 25)."""
     out, kept, seen, sids = [], 0, set(), set()
     for line in block.split('\n'):
         if line.startswith('- ') and line.count(' | ') >= 2:
@@ -548,7 +572,8 @@ def shorten_evidence(block: str, cap: int, loc_cap: int = None, max_lines: int =
                 continue
             seen.add((sid, _cut(loc, loc_cap)))
             sids.add(sid)
-            line = f'- {sid} | {_cut(loc, loc_cap)} | {_cut(claim, cap)}'
+            short = numeric_claim(claim, numeric) if numeric else ''
+            line = f'- {sid} | {_cut(loc, loc_cap)} | {short or _cut(claim, cap)}'
             kept += 1
         out.append(line)
     return '\n'.join(out)
@@ -563,15 +588,13 @@ SHRINK_STEPS = [(200, None, None, False), (150, None, None, False), (110, None, 
                 (35, 30, 3, True, True), (30, 30, 3, True, True), (25, 30, 3, True, True), (20, 30, 3, True, True),
                 # itération 18 : une fois l'affirmation réduite à 20 caractères ou moins, les lignes qui répètent source et emplacement
                 # sont retirées (sixième élément) ; on ne raccourcit plus rien avant d'avoir retiré ces doublons
-                (20, 30, 3, True, True, True), (15, 30, 3, True, True, True), (12, 30, 3, True, True, True), (12, 25, 3, True, True, True),
-                (12, 20, 3, True, True, True), (12, 20, 2, True, True, True),
-                # itération 20 : avant de n'en garder qu'une, deux lignes au plus mais de deux sources différentes (septième élément)
-                (12, 20, 2, True, True, True, True),
-                # itération 21 : l'affirmation, déjà réduite à un ou deux mots, cède encore avant la seconde source
-                (8, 20, 2, True, True, True, True),
-                # itération 22 : l'emplacement, puis l'affirmation, raccourcissent encore avant de perdre la seconde source
-                (8, 18, 2, True, True, True, True), (8, 15, 2, True, True, True, True), (4, 15, 2, True, True, True, True),
-                (4, 12, 2, True, True, True, True), (12, 20, 1, True, True, True)]
+                (20, 30, 3, True, True, True),
+                # itération 25 : au-delà, l'affirmation devient la liste de ses valeurs (huitième élément, en caractères) ; une ligne sans
+                # valeur garde ses premiers mots. Une affirmation de quelques caractères (« The ... ») ne prouvait plus rien.
+                (14, 30, 3, True, True, True, True, 40), (12, 25, 3, True, True, True, True, 32), (12, 22, 2, True, True, True, True, 30),
+                (10, 20, 2, True, True, True, True, 26), (10, 18, 2, True, True, True, True, 24), (8, 16, 2, True, True, True, True, 22),
+                (8, 15, 2, True, True, True, True, 20), (6, 14, 2, True, True, True, True, 16), (4, 12, 2, True, True, True, True, 14),
+                (12, 20, 1, True, True, True)]
 
 
 def split_submission(text: str):

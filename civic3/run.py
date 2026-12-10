@@ -32,6 +32,7 @@ import fam_cityjson  # noqa: E402
 import fam_gtfs  # noqa: E402
 import fam_nullgeo  # noqa: E402
 import fam_dsm  # noqa: E402
+import fam_sanborn  # noqa: E402
 import fam_stats19  # noqa: E402
 import fam_helsinki  # noqa: E402
 import fam_gtfsdir  # noqa: E402
@@ -52,10 +53,10 @@ import fam_excerpt  # noqa: E402
 import fam_need  # noqa: E402
 import fam_grdf  # noqa: E402
 
-FAMILIES = [fam_bikeshare, fam_trees, fam_load, fam_grid, fam_wfs, fam_sncf, fam_cityjson, fam_gtfs, fam_stats19, fam_helsinki, fam_gtfsdir, fam_zurich, fam_montreal, fam_papers, fam_utility, fam_ifc, fam_rnb, fam_worldcover, fam_simstock, fam_lidar, fam_pvgis, fam_certs, fam_monthly, fam_plan, fam_excerpt, fam_need, fam_grdf, fam_dsm, fam_nullgeo]
+FAMILIES = [fam_bikeshare, fam_trees, fam_load, fam_grid, fam_wfs, fam_sncf, fam_cityjson, fam_gtfs, fam_stats19, fam_helsinki, fam_gtfsdir, fam_zurich, fam_montreal, fam_papers, fam_utility, fam_ifc, fam_rnb, fam_worldcover, fam_simstock, fam_lidar, fam_pvgis, fam_certs, fam_monthly, fam_plan, fam_excerpt, fam_need, fam_grdf, fam_dsm, fam_sanborn, fam_nullgeo]
 MAX_CALLS, MAX_TOKENS = 15, 12000      # plafonds officiels par question
 PER_CALL = 320
-VERSION = 'iter24'
+VERSION = 'iter25'
 
 
 def family_of(q):
@@ -196,7 +197,8 @@ def main(argv=None):
                 b = f'## {qid}\n\nInsufficient evidence in the supplied sources.\n\n### Evidence\n- none | none | none\n'
             elif cap and (qid in chosen or (len(cap) > 4 and cap[4])):
                 # cinquième élément du palier : les preuves des blocs restés à la baseline sont aussi raccourcies
-                b = core.shorten_evidence(b, *cap[:4], dedupe=len(cap) > 5 and cap[5], per_source=len(cap) > 6 and cap[6])
+                b = core.shorten_evidence(b, *cap[:4], dedupe=len(cap) > 5 and cap[5], per_source=len(cap) > 6 and cap[6],
+                                          numeric=cap[7] if len(cap) > 7 else 0)
             out.append(b.rstrip('\n') + '\n')
         text_ = (head.rstrip('\n') + '\n\n' if head.strip() else '# Submission\n\n') + '\n'.join(out)
         if cap is None and len(text_.encode('utf-8')) > core.SIZE_BUDGET:

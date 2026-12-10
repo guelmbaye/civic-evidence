@@ -1,4 +1,4 @@
-# CIVIC-EVIDENCE V3 — itération 24 (vingt-neuf familles, 583 questions)
+# CIVIC-EVIDENCE V3 — itération 27 (trente familles, 587 questions, réassemblage des preuves)
 
 Pipeline indépendant des fichiers installés (`competition_runner.py`, `civic_v2_*`, `v2_holdout_kit`) : rien n'est modifié.
 Bibliothèque standard Python seule.
@@ -35,9 +35,10 @@ Bibliothèque standard Python seule.
 | `fam_need.py` (itération 20) | classeur .xlsx dont des feuilles portent côte à côte des blocs « Year » titrés effectifs / moyenne / médiane ; énergie et ventilation lues dans le titre, zone dans la garde ; feuille de garde et notes citées | 12 | énergie |
 | `fam_grdf.py` (itération 21) | CSV à point-virgule : série mensuelle à triplets consommation_brute / consommation_corrigee / correction_climatique par périmètre, ou tableau annuel année / région / secteur / points de livraison / consommation ; fiche catalogue de la série | 9 | énergie |
 | `fam_dsm.py` (itération 22) | deux GeoTIFF flottants à une bande sur la même grille (LZW, DEFLATE ou bruts, lus en entier par `rastdoc.py`), la surface étant la grille qui dépasse l'autre dans la majorité des paires valides ; note d'analyse portant « a <= DSM-DTM <= b » ; contours GeoJSON dans le même EPSG (membre crs), coûts d'audit, en-tête LAS/LAZ, fiche CKAN ; points LAZ « pointwise » v1 décodés par `lazdoc.py` (itération 23), XY rapportés à l'EPSG que la note d'analyse leur attribue | 24 | énergie, transport, verdure |
+| `fam_sanborn.py` (itération 25) | images JPEG de planches et note d'analyse les présentant comme « fire-insurance map sheets » ; les images ne sont pas lues : seules les questions auxquelles les textes répondent (date de l'édition, usage actuel, échelle sur image redimensionnée, couleur prise pour de la végétation) | 4 | énergie, transport, verdure |
 | `fam_worldcover.py` (itération 15) | GeoTIFF à une bande de 8 bits dont les métadonnées GDAL portent une légende de classes (lu par `rastdoc.py`), FeatureCollection de limites nommées, fiche de limite `boundaryYearRepresented`, journal de dérivation, notes produit | 28 | verdure, énergie, transport |
 
-Total : 583 questions sur 600. Les 17 autres gardent le bloc de la baseline.
+Total : 587 questions sur 600. Les 13 autres gardent le bloc de la baseline.
 
 ## Chaîne par question
 
@@ -55,15 +56,39 @@ Total : 583 questions sur 600. Les 17 autres gardent le bloc de la baseline.
 
 Aucune réponse, aucune valeur attendue et aucun identifiant de question ne figurent dans le code.
 
-## Changements depuis l'itération 23
+## Changements depuis l'itération 26
 
-- `lazdoc.py` : décodeur LASzip en couches (compresseur 3, LAS 1.4, POINT14 v3), par blocs ; seules les couches XY /
-  retours, Z, classe et drapeaux sont décodées. Traduction des algorithmes de LASzip (licence Apache 2.0), mention en
-  tête du module.
-- `fam_lidar.py` : quatre questions de plus sur les points de la tuile LAS 1.4 (filtre withheld + classes de bruit et
-  double compte, Z minimal et maximal d'une classe convertis en mètres, premiers et derniers retours comptés une fois,
-  classe 1 « non classée » qui ne désigne pas des arbres) ; noms de classes lus dans la métadonnée XML ou le guide.
-- Temps : une minute de plus environ (6,4 millions de points).
+- Le score du 10/12 (format de l'itération 25 : affirmations réduites à leurs valeurs, emplacement de 14 caractères) est en
+  baisse de 0,026 sur celui du format de l'itération 24. Deux profils de `assemble.py` sans liste de valeurs, qui donnent la
+  place à l'emplacement :
+  - `deux-lignes` : deux lignes par réponse comme à l'itération 24, affirmation coupée à 4 caractères, emplacement jusqu'à
+    22 caractères avec `--budget 262000` (18 à l'itération 24) ;
+  - `une-ligne-longue` : une seule ligne par réponse (la première source), emplacement presque entier (jusqu'à 96 caractères
+    avec `--budget 262000`), affirmation coupée à 4 caractères.
+- `run.py` et les familles ne changent toujours pas (version `iter25`).
+
+## Changements de l'itération 26
+
+- `assemble.py` (nouveau) : refait `candidate_model.md` et `candidate_facts.md` à partir d'un dossier de sortie déjà produit
+  (`progress.jsonl`), en quelques secondes, sans recalculer les faits ni appeler le modèle. Seule la mise en forme des lignes
+  de preuve change ; le texte des réponses est recopié tel quel. Profils :
+  - `auto` : barème de `run.py` (itération 25, affirmation réduite à ses valeurs, deux lignes par réponse). Au budget par
+    défaut, la sortie doit être identique octet pour octet au `candidate_model.md` du dossier source (contrôlé, sinon FAIL) ;
+  - `iter24` : barème de l'itération 24 (affirmation coupée au début de la phrase, emplacement de 18 caractères au palier
+    (8, 18, 2)). Il faut `--budget 262000` pour garder ce palier avec les 4 réponses de l'itération 25 ;
+  - `une-ligne` : une seule ligne de preuve par réponse (la première source), emplacement jusqu'à 40 caractères, affirmation
+    réduite à ses valeurs.
+- `--budget` : 260 000 octets par défaut, refusé à partir de 256 Kio (262 144 octets).
+- `run.py` et les familles ne changent pas (version `iter25`) : `v3-out-25` reste valable, inutile de le refaire.
+
+## Changements de l'itération 25
+
+- Preuves : au-delà du palier (20, 30, 3), l'affirmation d'une ligne de preuve devient la liste de ses valeurs (« 677; 734.04;
+  +57.04 », dates et heures entières, identifiants et chiffres isolés écartés) au lieu de ses premiers mots coupés à quelques
+  caractères (« The ... »). Une ligne sans valeur garde ses premiers mots. Nouveaux paliers (huitième élément = longueur de
+  la liste) ; le fichier reste sous 260 000 octets.
+- Famille `fam_sanborn.py` : 4 questions des planches de Tombstone auxquelles les textes fournis répondent ; les 11 autres
+  demandent de lire l'image et gardent la baseline.
 
 ## Commandes
 
@@ -91,11 +116,26 @@ Aucune réponse, aucune valeur attendue et aucun identifiant de question ne figu
 .\.venv\Scripts\python.exe .\civic3\selftest_iter22.py
 .\.venv\Scripts\python.exe .\civic3\selftest_iter23.py
 .\.venv\Scripts\python.exe .\civic3\selftest_iter24.py
-.\.venv\Scripts\python.exe .\civic3\run.py --data .\data --baseline .\runs\zindi-first-release\submission.md --out-dir .\v3-out-24 --reuse .\v3-out-23
+.\.venv\Scripts\python.exe .\civic3\selftest_iter25.py
+.\.venv\Scripts\python.exe .\civic3\selftest_iter26.py
+.\.venv\Scripts\python.exe .\civic3\selftest_iter27.py
+.\.venv\Scripts\python.exe .\civic3\run.py --data .\data --baseline .\runs\zindi-first-release\submission.md --out-dir .\v3-out-25 --reuse .\v3-out-24
 ```
 
-Attendu : `PASS 34/34`, `PASS 21/21`, `PASS 17/17`, `PASS 20/20`, `PASS 10/10`, `PASS 27/27`, `PASS 31/31`, `PASS 21/21`, `PASS 27/27`, `PASS 25/25`, `PASS 26/26`, `PASS 25/25`, `PASS 38/38`, `PASS 30/30`, `PASS 26/26`, `PASS 15/15`, `PASS 21/21`, `PASS 28/28`, `PASS 29/29`, `PASS 15/15`, `PASS 31/31`, `PASS 17/17`, `PASS 14/14`, puis `réponses V3 : 583/583` et `VERDICT=PASS`.
-Sorties dans `v3-out-24` : `candidate_facts.md`, `candidate_model.md`, `review.md`, `summary.json`, `progress.jsonl`.
+Attendu : `PASS 34/34`, `PASS 21/21`, `PASS 17/17`, `PASS 20/20`, `PASS 10/10`, `PASS 27/27`, `PASS 31/31`, `PASS 21/21`, `PASS 27/27`, `PASS 25/25`, `PASS 26/26`, `PASS 25/25`, `PASS 38/38`, `PASS 30/30`, `PASS 26/26`, `PASS 15/15`, `PASS 21/21`, `PASS 28/28`, `PASS 29/29`, `PASS 15/15`, `PASS 31/31`, `PASS 17/17`, `PASS 14/14`, `PASS 15/15`, `PASS 14/14`, `PASS 8/8`, puis `réponses V3 : 587/587` et `VERDICT=PASS`.
+Sorties dans `v3-out-25` : `candidate_facts.md`, `candidate_model.md`, `review.md`, `summary.json`, `progress.jsonl`.
 Options : `--no-model` (faits seuls, dix minutes environ), `--limit N`, `--model NOM`.
 
-Retour arrière : supprimer `civic3` et `v3-out-24`, puis renommer `civic3.iter23.bak` en `civic3`.
+Réassemblage d'un dossier déjà produit (quelques secondes) :
+
+```powershell
+.\.venv\Scripts\python.exe .\civic3\assemble.py --data .\data --baseline .\runs\zindi-first-release\submission.md --from .\v3-out-25 --profile auto --out-dir .\v3-out-25-auto
+.\.venv\Scripts\python.exe .\civic3\assemble.py --data .\data --baseline .\runs\zindi-first-release\submission.md --from .\v3-out-25 --profile iter24 --budget 262000 --out-dir .\v3-out-25-fmt24
+.\.venv\Scripts\python.exe .\civic3\assemble.py --data .\data --baseline .\runs\zindi-first-release\submission.md --from .\v3-out-25 --profile une-ligne --out-dir .\v3-out-25-1ligne
+.\.venv\Scripts\python.exe .\civic3\assemble.py --data .\data --baseline .\runs\zindi-first-release\submission.md --from .\v3-out-25 --profile deux-lignes --budget 262000 --out-dir .\v3-out-25-2lignes
+.\.venv\Scripts\python.exe .\civic3\assemble.py --data .\data --baseline .\runs\zindi-first-release\submission.md --from .\v3-out-25 --profile une-ligne-longue --budget 262000 --out-dir .\v3-out-25-1lignelongue
+```
+
+Attendu pour chacun : `VERDICT=PASS` ; pour `auto`, en plus, `identique à .\v3-out-25\candidate_model.md : oui`.
+
+Retour arrière : supprimer `civic3`, puis renommer `civic3.iter26.bak` en `civic3`. `v3-out-25` et les dossiers `v3-out-25-*` ne sont pas touchés.
